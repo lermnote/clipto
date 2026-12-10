@@ -15,6 +15,7 @@
         placeholder-class="placeholder"
         confirm-type="done"
       />
+      <button class="paste-btn" bindtap="pasteLink">粘贴</button>
       <button
         class="fetch-btn {{loading ? 'loading' : ''}}"
         bindtap="fetchContent"
@@ -67,7 +68,7 @@
       <text class="section-title">标签（可选）</text>
     </view>
     <view class="card">
-      <input
+      <input style="height: 162rpx; display: block; box-sizing: border-box"
         class="field-input"
         value="{{tag}}"
         bindinput="onTagInput"

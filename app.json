@@ -4,6 +4,14 @@
     "pages/history/history",
     "pages/index/index"
   ],
+  "supportedMaterials": [
+    {
+      "materialType": "text/html",
+      "name": "用${nickname}剪藏",
+      "desc": "剪藏公众号文章到 Notion",
+      "path": "pages/clip/clip"
+    }
+  ],
   "tabBar": {
     "color": "#999999",
     "selectedColor": "#2C56FF",

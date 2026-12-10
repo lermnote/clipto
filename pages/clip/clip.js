@@ -23,13 +23,16 @@ Page({
     fetched: false
   },
 
-  async onLoad(options) {
-    if (options.url) {
-      this.setData({
-        url: decodeURIComponent(options.url)
-      })
-      this.fetchContent()
+  onLoad(options) {
+    if (!options.url) return
+    let url
+    try {
+      url = decodeURIComponent(options.url)
+    } catch (e) {
+      url = options.url
     }
+    this.setData({ url })
+    this.fetchContent()
   },
 
   onShow() {
@@ -48,6 +51,28 @@ Page({
   onUrlInput(e) {
     this.setData({
       url: e.detail.value
+    })
+  },
+
+  // 从公众号「… → 复制链接」后回到小程序，点一下即可自动填入并抓取
+  // 由用户点击触发，避免后台静默读取剪贴板
+  pasteLink() {
+    wx.getClipboardData({
+      success: (res) => {
+        const text = (res.data || '').trim()
+        // 分享文案常带标题等多余文字，用正则截出公众号链接
+        const match = text.match(/https?:\/\/mp\.weixin\.qq\.com\/[^\s"'<>]+/)
+        if (!match) {
+          wx.showToast({ title: '剪贴板里没有公众号链接', icon: 'none' })
+          return
+        }
+        this.setData({ url: match[0] })
+        this.fetchContent()
+      },
+      fail: (e) => {
+        console.warn('[pasteLink] 读取剪贴板失败', e)
+        wx.showToast({ title: '无法读取剪贴板，请手动粘贴', icon: 'none' })
+      }
     })
   },
 
@@ -91,9 +116,10 @@ Page({
 
       // 云函数返回的结构化错误
       if (result.error) {
+        if (result.message) console.warn('[fetchContent]', result.message)
         const tips = {
-          timeout: '网页加载超时（>30s），可尝试：1)稍后重试 2)换用短链接 3)手动填写',
-          network: result.message || '网络请求失败，请检查链接是否可访问'
+          timeout: '加载超时，请重试或手动填写',
+          network: (result.message || '网络请求失败').slice(0, 14)
         }
         wx.showToast({
           title: tips[result.type] || result.message,
@@ -304,7 +330,7 @@ Page({
         throw new Error('部分 blocks 追加失败，文章未完整保存')
       }
 
-      // 第三步：写历史（逻辑不变）
+      // 第三步：写历史
       await db.collection('history').add({
         data: {
           title,
@@ -315,18 +341,7 @@ Page({
         }
       })
 
-      // 第四步：异步触发图片转存，不等结果
-      const hasImages = (blocks || []).some(b => b.type === 'image' && b._originalSrc)
-      if (hasImages) {
-        wx.cloud.callFunction({
-          name: 'uploadImages',
-          data: {
-            pageId,
-            token,
-            blocks
-          } // 传原始 blocks（含 _originalSrc）
-        }).catch(e => console.warn('[uploadImages] 后台转存失败', e))
-      }
+      // 图片转存已停用：云存储临时链接会过期，写入 Notion 后反而导致图片失效
 
       wx.showToast({
         title: '已保存',

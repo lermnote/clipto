@@ -17,11 +17,6 @@ Page({
   },
 
   async onShow() {
-    // 有缓存则直接使用，避免每次切 tab 都全量拉取
-    if (this._cachedList) {
-      this.setData({ list: this._cachedList, loading: false })
-      return
-    }
     this.setData({ loading: true })
     try {
       const res = await db.collection('history')
@@ -32,7 +27,6 @@ Page({
         ...item,
         createdAt: formatDate(item.createdAt)
       }))
-      this._cachedList = list  // 缓存结果
       this.setData({ list, loading: false })
     } catch (e) {
       this.setData({ loading: false })
@@ -43,14 +37,13 @@ Page({
   openArticle(e) {
     const { url } = e.currentTarget.dataset
     if (!url) return
-    wx.showModal({
-      title: '打开原文',
-      content: '小程序内无法直接跳转，是否复制链接到剪贴板？',
-      confirmText: '复制',
-      success: (r) => {
-        if (r.confirm) wx.setClipboardData({ data: url })
-      }
-    })
+    // 基础库 3.4.8+ 支持小程序内直接打开任意公众号文章（必须由点击行为触发）
+    const fallback = () => {
+      wx.setClipboardData({ data: url })
+      wx.showToast({ title: '链接已复制，请在微信中打开', icon: 'none' })
+    }
+    if (!wx.openOfficialAccountArticle) return fallback()
+    wx.openOfficialAccountArticle({ url, fail: fallback })
   },
 
   openNotion(e) {
@@ -71,7 +64,6 @@ Page({
         if (!res.confirm) return
         try {
           await db.collection('history').doc(id).remove()
-          this._cachedList = null  // 删除后清缓存，下次 onShow 会重新拉取
           this.setData({
             list: this.data.list.filter(item => item._id !== id)
           })

@@ -16,7 +16,7 @@ Page({
           saved: true
         })
       })
-      .catch(() => { })
+      .catch(e => console.warn('[index] 读取配置失败（config 集合可能未创建）', e))
   },
 
   onDbInput(e) {
@@ -50,18 +50,27 @@ Page({
       })
       return
     }
-    await db.collection('config').doc('notion').set({
-      data: {
-        token,
-        databaseId
-      }
-    })
-    wx.showToast({
-      title: '保存成功'
-    })
-    this.setData({
-      saved: true
-    })
+    try {
+      await db.collection('config').doc('notion').set({
+        data: {
+          token,
+          databaseId
+        }
+      })
+      wx.showToast({
+        title: '保存成功'
+      })
+      this.setData({
+        saved: true
+      })
+    } catch (e) {
+      console.error('[saveToken]', e)
+      wx.showToast({
+        title: '保存失败：检查 config 集合',
+        icon: 'none',
+        duration: 3000
+      })
+    }
   },
 
   resetConfig() {
@@ -71,7 +80,11 @@ Page({
       confirmColor: '#ff4d4f',
       success: async (res) => {
         if (!res.confirm) return
-        await db.collection('config').doc('notion').remove()
+        try {
+          await db.collection('config').doc('notion').remove()
+        } catch (e) {
+          console.warn('[resetConfig] 记录不存在或删除失败', e)
+        }
         this.setData({
           token: '',
           databaseId: '',

@@ -58,6 +58,24 @@ page {
   line-height: 1.5;
 }
 
+.paste-btn {
+  flex-shrink: 0;
+  height: 64rpx;
+  padding: 0 18rpx;
+  background: #eef2ff;
+  color: #2C56FF;
+  font-size: 26rpx;
+  font-weight: 600;
+  border-radius: 16rpx;
+  display: flex;
+  align-items: center;
+  border: none;
+}
+
+.paste-btn::after {
+  border: none;
+}
+
 .fetch-btn {
   flex-shrink: 0;
   height: 64rpx;
